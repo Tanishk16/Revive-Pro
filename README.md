@@ -4,9 +4,11 @@ Revive Pro is a secure, decoupled full-stack web application designed to solve a
 
 This project was built from scratch, demonstrating a complete understanding of both backend and frontend development, REST API design, and third-party API integration.
 
-Key Features
+(Optional: Add a screenshot of your project here!)
 
-Public User (Client-Facing)
+🚀 Key Features
+
+👤 Public User (Client-Facing)
 
 Find Nearest Hospitals: Automatically detects the user's location and fetches a list of nearby hospitals from the database.
 
@@ -18,7 +20,7 @@ Route Plotting: Clicking a hospital (in the list or on the map) uses the Google 
 
 Detailed Info Box: A popup modal shows the selected hospital's address, phone number, available ambulance count, and estimated distance/travel time.
 
-Hospital Admin (Admin Portal)
+🏥 Hospital Admin (Admin Portal)
 
 Secure Authentication: Admins have a separate ROLE_HOSPITAL_ADMIN role, protected by Spring Security.
 
@@ -30,7 +32,7 @@ Google Places Search: The admin can search for a real-world hospital using the G
 
 1-Click Data Entry: Selecting a hospital from the search results auto-fills the name, address, latitude, and longitude, minimizing manual data entry.
 
-Tech Stack
+🛠️ Tech Stack
 
 Category
 
@@ -38,7 +40,7 @@ Technology
 
 Backend
 
-Java, Spring Boot, Spring Security (for Role-Based Auth), Spring Data JPA
+Java, Spring Boot, Spring Security (RBAC), Spring Data JPA
 
 Frontend
 
@@ -50,13 +52,14 @@ PostgreSQL
 
 APIs & Tools
 
-Google Maps Platform (Directions, Distance Matrix, Places APIs), Git
+Google Maps Platform (Directions, Distance Matrix, Places), Git
 
-How to Run
+⚡ How to Run
 
 Clone the repository:
 
-git clone [https://github.com/your-username/revive-pro.git](https://github.com/your-username/revive-pro.git)
+git clone [https://github.com/Tanishk16/Revive-Pro.git](https://github.com/Tanishk16/Revive-Pro.git)
+cd Revive-Pro
 
 
 Database Setup:
@@ -67,7 +70,7 @@ Create a new database named revivepro.
 
 Configuration:
 
-In the src/main/resources folder, rename application.properties.example to application.properties.
+In src/main/resources, rename application.properties.example to application.properties.
 
 Open this new file and fill in your local PostgreSQL username, password, and your personal Google Maps API Key.
 
