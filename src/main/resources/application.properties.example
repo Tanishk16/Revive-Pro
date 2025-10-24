@@ -1,0 +1,8 @@
+# Example Database Configuration
+spring.datasource.url=jdbc:postgresql://localhost:5432/revivepro
+spring.datasource.username=db_username_goes_here
+spring.datasource.password=db_password_goes_here
+spring.jpa.hibernate.ddl-auto=update
+
+# Example Google Maps API Key
+google.maps.api.key=YOUR_API_KEY_GOES_HERE

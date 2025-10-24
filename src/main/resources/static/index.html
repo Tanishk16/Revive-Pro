@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Revive Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 flex items-center justify-center h-screen">
+
+<div class="w-full max-w-sm p-8 space-y-6 bg-white rounded-lg shadow-xl">
+    <div class="text-center">
+        <h1 class="text-3xl font-bold text-gray-900">Revive Pro</h1>
+        <p class="mt-2 text-sm text-gray-600">Please sign in to continue</p>
+    </div>
+
+    <form id="loginForm" class="space-y-6">
+        <div>
+            <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+            <input type="text" id="username" name="username" required autofocus
+                   class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+            <input type="password" id="password" name="password" required
+                   class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+
+        <div id="error-message" class="p-3 text-center text-sm text-red-800 bg-red-100 rounded-md hidden">
+            Invalid username or password. Please try again.
+        </div>
+
+        <div>
+            <button type="submit"
+                    class="w-full px-4 py-2 font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                Sign In
+            </button>
+        </div>
+    </form>
+    <p class="text-sm text-center text-gray-600">
+        Don't have an account? <a href="/register.html" class="font-medium text-indigo-600 hover:text-indigo-500">Sign up</a>
+    </p>
+</div>
+
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async function (event) {
+        event.preventDefault(); // Stop the form from submitting the traditional way
+
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const errorMessage = document.getElementById('error-message');
+        errorMessage.classList.add('hidden'); // Hide error on new attempt
+
+        // 1. Create the Basic Authentication header
+        // btoa() encodes a string to Base64, which is what Basic Auth requires.
+        const credentials = 'Basic ' + btoa(username + ':' + password);
+
+        try {
+            // 2. Send login request to the backend
+            const response = await fetch('http://localhost:8080/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Authorization': credentials
+                }
+            });
+
+            if (response.ok) {
+                // Login successful!
+                const user = await response.json(); // Expect role from backend
+
+                // 3. Store the credentials for future authenticated requests
+                localStorage.setItem('userCredentials', credentials);
+
+                // 4. Redirect based on the user's role
+                if (user.roles && user.roles.includes('ROLE_HOSPITAL_ADMIN')) {
+                    window.location.href = '/hospital_admin_dashboard.html';
+                } else {
+                    window.location.href = '/finder.html'; // Default for ROLE_USER
+                }
+            } else {
+                // Login failed
+                errorMessage.classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            errorMessage.textContent = 'Could not connect to the server.';
+            errorMessage.classList.remove('hidden');
+        }
+    });
+</script>
+</body>
+</html>

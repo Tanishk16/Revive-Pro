@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Revive Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDicJDo4WFopnAOkTglC6uz6mKSCMzxsfo&libraries=places&callback=initAutocomplete"></script>
+</head>
+<body class="bg-slate-100 font-sans flex flex-col h-screen">
+
+<header class="bg-white shadow-sm p-4 flex items-center justify-between z-10">
+    <div class="flex items-center space-x-2">
+        <svg class="w-8 h-8 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+        </svg>
+        <h1 class="text-2xl font-bold text-gray-900">Revive Pro - Admin Dashboard</h1>
+    </div>
+    <nav>
+        <button id="logoutButton" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700">Logout</button>
+    </nav>
+</header>
+
+<main class="flex-1 p-6 overflow-y-auto">
+    <div class="w-full max-w-4xl mx-auto">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Managed Hospitals</h2>
+            <button id="add-hospital-btn" class="px-4 py-2 font-semibold text-white bg-indigo-600 rounded-md hover:bg-indigo-700">
+                + Add New Hospital
+            </button>
+        </div>
+
+        <div id="hospital-list-container" class="bg-white rounded-lg shadow-xl p-6">
+            <ul id="hospital-list" class="space-y-4">
+                <p id="list-loading" class="text-gray-500">Loading hospitals...</p>
+            </ul>
+        </div>
+    </div>
+</main>
+
+<div id="add-hospital-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center hidden z-50">
+    <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-lg">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">Add a New Hospital</h2>
+
+        <form id="addHospitalForm" class="space-y-4">
+            <div id="step1-search">
+                <label for="hospital-search-input" class="block text-sm font-medium text-gray-700">Search for a hospital by name</label>
+                <input type="text" id="hospital-search-input" placeholder="e.g., 'Tata Main Hospital, Jamshedpur'" class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+
+            <div id="step2-details" class="hidden space-y-4">
+                <div>
+                    <h3 class="font-semibold text-lg">Selected Hospital:</h3>
+                    <p id="selected-hospital-name" class="text-gray-900"></p>
+                    <p id="selected-hospital-address" class="text-sm text-gray-600"></p>
+                </div>
+                <hr/>
+                <div>
+                    <label for="ambulanceCount" class="block text-sm font-medium text-gray-700">Available Ambulances</label>
+                    <input type="number" id="ambulanceCount" name="ambulanceCount" required min="0" value="0" class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" required class="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-4 pt-4">
+                <button type="button" id="close-modal-btn" class="px-4 py-2 font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300">Cancel</button>
+                <button type="submit" id="save-hospital-btn" class="px-4 py-2 font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:bg-gray-400" disabled>Save Hospital</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const backendUrl = "http://localhost:8080";
+let selectedPlaceData = null; // To store data from Google search
+
+// --- Main Event Listeners ---
+document.addEventListener('DOMContentLoaded', () => {
+    fetchAllHospitals();
+
+    // Listeners for showing/hiding the modal
+    document.getElementById('add-hospital-btn').addEventListener('click', openModal);
+    document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+
+    // Listener for the final save
+    document.getElementById('addHospitalForm').addEventListener('submit', handleSaveHospital);
+
+    document.getElementById('logoutButton').addEventListener('click', () => {
+        localStorage.removeItem('userCredentials');
+        window.location.href = '/index.html'; // Redirect to your login page
+    });
+});
+
+
+// --- Functions for Listing Hospitals ---
+async function fetchAllHospitals() {
+    const credentials = localStorage.getItem('userCredentials');
+    if (!credentials) {
+        window.location.href = '/index.html'; // Redirect to login if not authenticated
+        return;
+    }
+
+    try {
+        // NOTE: You need a new backend endpoint to get ALL hospitals
+        const response = await fetch(`${backendUrl}/api/hospitals`, {
+            headers: { 'Authorization': credentials }
+        });
+
+        if (!response.ok) throw new Error('Failed to fetch hospitals');
+
+        const hospitals = await response.json();
+        displayHospitals(hospitals);
+    } catch (error) {
+        console.error("Error fetching hospitals:", error);
+        document.getElementById('hospital-list').innerHTML = `<p class="text-red-500">Could not load hospitals.</p>`;
+    }
+}
+
+// REPLACE your old displayHospitals function with this one
+
+function displayHospitals(hospitals) {
+    const listElement = document.getElementById('hospital-list');
+    const loadingElement = document.getElementById('list-loading');
+
+    // --- THE FIX IS HERE ---
+    // Safely remove the loading message if it exists
+    if (loadingElement) {
+        loadingElement.remove();
+    }
+    // --- END OF FIX ---
+
+    listElement.innerHTML = ''; // Clear any old hospital items
+
+    if (hospitals.length === 0) {
+        listElement.innerHTML = `<p class="text-gray-500">No hospitals have been added yet.</p>`;
+        return;
+    }
+
+    hospitals.forEach(hospital => {
+        const listItem = document.createElement('li');
+        listItem.className = "p-4 border-b border-gray-200 flex justify-between items-center";
+        listItem.innerHTML = `
+            <div>
+                <h3 class="text-lg font-semibold text-gray-900">${hospital.name}</h3>
+                <p class="text-sm text-gray-600">${hospital.address}</p>
+            </div>
+            <span class="text-sm text-red-600">${hospital.availableAmbulanceCount} ambulances</span>
+        `;
+        listElement.appendChild(listItem);
+    });
+}
+
+
+// --- Functions for the Modal and Google Places ---
+function openModal() {
+    document.getElementById('add-hospital-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+    document.getElementById('add-hospital-modal').classList.add('hidden');
+    resetModalForm();
+}
+
+function resetModalForm() {
+    document.getElementById('addHospitalForm').reset();
+    document.getElementById('step1-search').classList.remove('hidden');
+    document.getElementById('step2-details').classList.add('hidden');
+    document.getElementById('save-hospital-btn').disabled = true;
+    selectedPlaceData = null;
+}
+
+// This function is called by the Google Maps script tag when it finishes loading
+function initAutocomplete() {
+    const searchInput = document.getElementById('hospital-search-input');
+    const autocomplete = new google.maps.places.Autocomplete(searchInput, {
+        types: ['hospital'],
+        fields: ['place_id', 'name', 'formatted_address', 'geometry.location']
+    });
+
+    autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+
+        if (!place.geometry) {
+            console.error("No details available for input: '" + place.name + "'");
+            return;
+        }
+
+        // Store the detailed place data
+        selectedPlaceData = {
+            placeId: place.place_id,
+            name: place.name,
+            address: place.formatted_address,
+            latitude: place.geometry.location.lat(),
+            longitude: place.geometry.location.lng()
+        };
+
+        // Update UI to show the next step
+        document.getElementById('selected-hospital-name').textContent = selectedPlaceData.name;
+        document.getElementById('selected-hospital-address').textContent = selectedPlaceData.address;
+        document.getElementById('step1-search').classList.add('hidden');
+        document.getElementById('step2-details').classList.remove('hidden');
+        document.getElementById('save-hospital-btn').disabled = false;
+    });
+}
+
+
+// --- Function to Save the New Hospital ---
+async function handleSaveHospital(event) {
+    event.preventDefault();
+    if (!selectedPlaceData) {
+        alert("Please select a hospital from the search results first.");
+        return;
+    }
+
+    const credentials = localStorage.getItem('userCredentials');
+    const finalHospitalData = {
+        ...selectedPlaceData, // Data from Google
+        availableAmbulanceCount: document.getElementById('ambulanceCount').value,
+        phone: document.getElementById('phone').value,
+    };
+
+    try {
+        // NOTE: You need a new backend endpoint to add a hospital
+        const response = await fetch(`${backendUrl}/api/hospitals/add`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': credentials
+            },
+            body: JSON.stringify(finalHospitalData)
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to save hospital');
+        }
+
+        alert('Hospital added successfully!');
+        closeModal();
+        fetchAllHospitals(); // Refresh the list on the main page
+
+    } catch (error) {
+        console.error("Error saving hospital:", error);
+        alert("An error occurred while saving the hospital. Please try again.");
+    }
+}
+</script>
+
+</body>
+</html>
